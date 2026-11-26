@@ -212,6 +212,7 @@ qvk_init(const char *preferred_device_name, int preferred_device_id, int window,
   qvk.subgroup_size_control_supported = 0;
   qvk.shader64bit_indexing_supported = 0;
   qvk.unified_image_layouts_supported = 0;
+  qvk.portability_subset_supported = 0;
   const char *vid_ext[] = {
     VK_KHR_VIDEO_QUEUE_EXTENSION_NAME,
     VK_KHR_VIDEO_DECODE_QUEUE_EXTENSION_NAME,
@@ -255,6 +256,7 @@ qvk_init(const char *preferred_device_name, int preferred_device_id, int window,
       qvk.subgroup_size_control_supported = 0;
       qvk.shader64bit_indexing_supported = 0;
       qvk.unified_image_layouts_supported = 0;
+      qvk.portability_subset_supported = 0;
       qvk.video_supported = 0;
       for(int k=0;k<num_ext;k++)
       {
@@ -270,6 +272,10 @@ qvk_init(const char *preferred_device_name, int preferred_device_id, int window,
           // qvk.shader64bit_indexing_supported = 1;
         else if (!strcmp(ext_properties[k].extensionName, VK_KHR_UNIFIED_IMAGE_LAYOUTS_EXTENSION_NAME))
           qvk.unified_image_layouts_supported = 1;
+#ifdef __APPLE__
+        else if (!strcmp(ext_properties[k].extensionName, VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME))
+          qvk.portability_subset_supported = 1; // must be enabled if advertised (MoltenVK), absent on conformant drivers (KosmicKrisp)
+#endif
         else for(int j=0;j<LENGTH(vid_ext);j++)
           if (!strcmp(ext_properties[k].extensionName, vid_ext[j])) vid_ext_supported[j] = 1;
       }
@@ -502,7 +508,8 @@ qvk_init(const char *preferred_device_name, int preferred_device_id, int window,
   qvk.dev_extension[len++] = VK_EXT_DEBUG_MARKER_EXTENSION_NAME;
 #endif
 #ifdef __APPLE__
-  qvk.dev_extension[len++] = VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME;
+  if(qvk.portability_subset_supported)
+    qvk.dev_extension[len++] = VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME;
 #endif
   if(qvk.video_supported)
     for(int k=0;k<LENGTH(vid_ext);k++)
@@ -617,7 +624,7 @@ qvk_init(const char *preferred_device_name, int preferred_device_id, int window,
   VkPhysicalDeviceVulkan11Properties prop11 = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_PROPERTIES,
 #ifdef __APPLE__
-    .pNext = &subprop,
+    .pNext = qvk.portability_subset_supported ? &subprop : 0,
 #endif
   };
   VkPhysicalDeviceSubgroupProperties subgroup = {

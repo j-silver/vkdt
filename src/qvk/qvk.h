@@ -158,6 +158,7 @@ typedef struct qvk_t
   int                         blit_supported;
   int                         hdr_supported;
   int                         video_supported;
+  int                         portability_subset_supported; // layered drivers (MoltenVK) only, not KosmicKrisp
 
   // we need these to share with other vk clients (ffmpeg):
   // VkPhysicalDeviceClusterAccelerationStructureFeaturesNV df_cluster_bvh;
