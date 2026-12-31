@@ -9,6 +9,9 @@
 #include <time.h>
 
 #include "dng_opcode_decode.c"
+#ifdef VKDT_USE_LIBRAW
+#include "libraw.c"
+#endif
 
 typedef struct rawinput_buf_t
 {
@@ -46,6 +49,12 @@ decode_file(
     rawinput_buf_t *mod_data)
 {
   memset(&mod_data->img, 0, sizeof(mod_data->img));
+#ifdef VKDT_USE_LIBRAW
+  mod_data->deallocate = lr_deallocate;
+  mod_data->len = lr_decode_file(filename, &mod_data->img);
+  if(mod_data->len) return "libraw";
+  memset(&mod_data->img, 0, sizeof(mod_data->img));
+#endif
   mod_data->deallocate = rl_deallocate;
   mod_data->len = rl_decode_file(filename, &mod_data->img);
   if(mod_data->len) return "rawler";
