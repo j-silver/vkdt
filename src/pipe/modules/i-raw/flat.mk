@@ -42,7 +42,7 @@ endif
 # TODO: cache a hash to the checkout revision and test against what we want
 endif # end rawspeed
 
-# use rawloader
+# use rawloader, either on its own (2) or as fallback for libraw (3)
 ifneq ($(filter 2 3,$(VKDT_USE_RAWINPUT)),)
 # this takes ages to determine for incremental builds/when changing
 # branches. thus, hardcode to whatever the 'eval' line here would output:
