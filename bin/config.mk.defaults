@@ -20,6 +20,8 @@ export VKDT_JPEG_CFLAGS VKDT_JPEG_LDFLAGS
 # VKDT_USE_RAWINPUT=0
 # rawspeed  (c++):
 # VKDT_USE_RAWINPUT=1
+# libraw (c++) and rawler for the files libraw can't read. needed for nikon he/he*:
+# VKDT_USE_RAWINPUT=3
 # rawler (requires rust, check if we have it):
 VKDT_USE_RAWINPUT=$(eval VKDT_USE_RAWINPUT := $$(shell rustc --version &>/dev/null && echo 2 || echo 0))$(VKDT_USE_RAWINPUT)
 export VKDT_USE_RAWINPUT

@@ -103,6 +103,7 @@ so handle with care if you're afraid of the GPL). there are parts from other
 libraries that are licenced differently. in particular:
 
 rawspeed:     LGPLv2
+libraw:       LGPLv2.1 or CDDLv1.0
 ffmpeg:       LGPLv2
 nuklear:      public domain
 
@@ -114,6 +115,7 @@ and we may link to some others, too.
 * for raw input support:
   * either rawspeed (depends on pugixml, stdc++, zlib, jpeg, libomp, build-depends on cmake, libomp-dev, optionally libexiv2)
   * or rawler (depends on rust toolchain which will manage their own dependencies)
+  * or libraw and rawler (additionally depends on stdc++, zlib, jpeg, optionally libomp or libgomp. needed for nikon he/he*)
 * libjpeg
 * build: make, pkg-config, clang, sed, xxd
 

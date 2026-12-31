@@ -1,7 +1,19 @@
 # i-raw: raw image input
 
-this module uses eithor the rawspeed library (c++) or the rawloader library
-(rust) to decode raw photographs.
+this module uses either the rawspeed library (c++) or the rawler library
+(rust) to decode raw photographs. optionally it can try libraw (c++) first, and
+only use rawler for the files libraw can't read.
+
+select one in `bin/config.mk`:
+
+* `VKDT_USE_RAWINPUT=1` rawspeed
+* `VKDT_USE_RAWINPUT=2` rawler (default)
+* `VKDT_USE_RAWINPUT=3` libraw, then rawler
+
+use libraw if you have nikon high efficiency raw files (he/he*). it comes with
+different white levels for some cameras, so images may turn out slightly
+brighter or darker than with rawler. run `vkdt -d perf` to see which library
+loaded an image.
 
 ## parameters
 
@@ -41,3 +53,6 @@ the `Cargo.toml` file points to the main git branch already and will update duri
 build (regular top level `make`).
 
 nixos requires an updated hash in `flake.nix` too.
+
+to update libraw, change `LIBRAW_COMMIT` in `flat.mk`. this uses a snapshot from
+the master branch because the decoder for nikon he/he* is not in a release yet.
