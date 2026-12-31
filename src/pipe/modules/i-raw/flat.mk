@@ -43,7 +43,7 @@ endif
 endif # end rawspeed
 
 # use rawloader
-ifeq ($(VKDT_USE_RAWINPUT),2)
+ifneq ($(filter 2 3,$(VKDT_USE_RAWINPUT)),)
 # this takes ages to determine for incremental builds/when changing
 # branches. thus, hardcode to whatever the 'eval' line here would output:
 # RUST_LDFLAGS=$(eval RUST_LDFLAGS := $$(shell cd pipe/modules/i-raw/rawloader-c; cargo rustc -- --print native-static-libs 2>&1 | grep native-static-libs | cut -d: -f3))$(RUST_LDFLAGS)
@@ -65,6 +65,47 @@ pipe/modules/i-raw/rawloader-c/target/release/librawloader.a: pipe/modules/i-raw
 	echo $(RUST_LDFLAGS)
 	cd pipe/modules/i-raw/rawloader-c; cargo build --release
 	touch pipe/modules/i-raw/rawloader-c/target/release/librawloader.a
+endif
+
+# additionally use libraw, rawloader will only see the files libraw can't read.
+ifeq ($(VKDT_USE_RAWINPUT),3)
+# need a snapshot after 202611 for nikon he/he*, this is not in a release yet.
+LIBRAW_COMMIT=b2065d2
+LIBRAW_I=pipe/modules/i-raw/libraw-$(LIBRAW_COMMIT)
+LIBRAW_CFLAGS=$(OPT_CFLAGS) -w -fPIC -fvisibility=hidden -I. -DUSE_ZLIB -DUSE_JPEG -DUSE_JPEG8 $(VKDT_JPEG_CFLAGS)
+MOD_CFLAGS+=-DVKDT_USE_LIBRAW=1 -I$(LIBRAW_I)
+# important: libraw_r is the thread safe version. the other one yields corrupt images
+# if more than one is loaded at the same time, for instance when creating thumbnails.
+MOD_LDFLAGS+=$(LIBRAW_I)/lib/libraw_r.a $(VKDT_JPEG_LDFLAGS) -lz
+
+# openmp is optional, but nikon he* is about eight times slower without.
+ifeq ($(shell uname),Darwin)
+MOD_LDFLAGS+=-lc++
+# apple clang comes without the runtime, link the static one from homebrew:
+LIBRAW_OMP:=$(shell brew --prefix libomp 2>/dev/null)
+ifneq ($(wildcard $(LIBRAW_OMP)/lib/libomp.a),)
+LIBRAW_CFLAGS+=-Xpreprocessor -fopenmp -I$(LIBRAW_OMP)/include
+MOD_LDFLAGS+=$(LIBRAW_OMP)/lib/libomp.a
+endif
+else
+MOD_LDFLAGS+=-lstdc++
+# clang needs libomp-dev, gcc brings its own. see if we can link it:
+LIBRAW_OMP:=$(shell echo 'int main(){return omp_get_max_threads();}' | $(CXX) -fopenmp -include omp.h -x c++ - -o /dev/null 2>/dev/null && echo 1)
+ifeq ($(LIBRAW_OMP),1)
+LIBRAW_CFLAGS+=-fopenmp
+MOD_LDFLAGS+=-fopenmp
+endif
+endif
+
+pipe/modules/i-raw/libi-raw.so: pipe/modules/i-raw/libraw.c $(LIBRAW_I)/lib/libraw_r.a
+
+$(LIBRAW_I)/lib/libraw_r.a: $(LIBRAW_I)/Makefile.dist
+	$(MAKE) -C $(LIBRAW_I) -f Makefile.dist CC="$(CC)" CXX="$(CXX)" CFLAGS="$(LIBRAW_CFLAGS)" lib/libraw_r.a
+
+$(LIBRAW_I)/Makefile.dist:
+	rm -rf pipe/modules/i-raw/libraw-*
+	git clone https://github.com/LibRaw/LibRaw.git --branch master --single-branch $(LIBRAW_I)
+	cd $(LIBRAW_I); git reset --hard $(LIBRAW_COMMIT)
 endif
 
 pipe/modules/i-raw/libi-raw.so:pipe/modules/i-raw/dng_opcode_decode.c

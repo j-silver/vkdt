@@ -7,7 +7,7 @@ MODULES:=$(notdir $(patsubst %/,%,$(dir $(wildcard pipe/modules/*/main.c))))
 MODULESXX:=$(notdir $(patsubst %/,%,$(dir $(wildcard pipe/modules/*/main.cc))))
 READMES:=$(wildcard pipe/modules/*/readme.md)
 # kill some modules based on config flags:
-ifeq ($(VKDT_USE_RAWINPUT), 2) # use rawloader
+ifneq ($(filter 2 3,$(VKDT_USE_RAWINPUT)),) # use rawloader (and libraw)
   MODULESXX:=$(filter-out i-raw,$(MODULESXX))
 endif
 ifeq ($(VKDT_USE_RAWINPUT), 1) # use rawspeed
@@ -80,6 +80,7 @@ distclean: clean
 	rm -rf pipe/modules/i-raw/rawloader-c/target
 	rm -rf pipe/modules/i-mcraw/mcraw-*
 	rm -rf pipe/modules/i-raw/rawspeed-*
+	rm -rf pipe/modules/i-raw/libraw-*
 	rm -f core/version.h
 
 # GNU_SOURCE for sched_affinity

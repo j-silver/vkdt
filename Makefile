@@ -207,6 +207,9 @@ endif
 ifeq ($(VKDT_USE_RAWINPUT), 2)
 	@echo "raw input              : rawler/rust"
 endif
+ifeq ($(VKDT_USE_RAWINPUT), 3)
+	@echo "raw input              : libraw/c++, then rawler/rust"
+endif
 ifeq ($(VKDT_USE_QUAKE), 0)
 	@echo "quake                  : no"
 endif
