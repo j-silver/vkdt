@@ -14,6 +14,7 @@ typedef struct rawinput_buf_t
 {
   rawimage_t img;
   uint64_t len;
+  void (*deallocate)(void *data, uint64_t size); // depends on who decoded the image
   char filename[PATH_MAX];
   int frame;
   int ox, oy;
@@ -26,7 +27,7 @@ void
 free_raw(dt_module_t *mod)
 {
   rawinput_buf_t *mod_data = (rawinput_buf_t *)mod->data;
-  rl_deallocate(mod_data->img.data, mod_data->len);
+  if(mod_data->img.data) mod_data->deallocate(mod_data->img.data, mod_data->len);
   mod_data->img.data = 0;
   mod_data->len = 0;
   for(int i=0;i<3;i++)
@@ -37,13 +38,28 @@ free_raw(dt_module_t *mod)
   mod_data->filename[0] = 0;
 }
 
+// decode the file with the first library that can read it.
+// returns the name of the library or 0 if none of them could.
+static const char *
+decode_file(
+    const char     *filename,
+    rawinput_buf_t *mod_data)
+{
+  memset(&mod_data->img, 0, sizeof(mod_data->img));
+  mod_data->deallocate = rl_deallocate;
+  mod_data->len = rl_decode_file(filename, &mod_data->img);
+  if(mod_data->len) return "rawler";
+  memset(&mod_data->img, 0, sizeof(mod_data->img));
+  return 0;
+}
+
 int
 load_raw(
     dt_module_t *mod,
     int         frame,
     const char *filename)
 {
-  clock_t end, beg = clock();
+  double beg = dt_time();
   rawinput_buf_t *mod_data = (rawinput_buf_t *)mod->data;
   assert(mod_data);
   if(!strcmp(mod_data->filename, filename) && mod_data->frame == frame)
@@ -52,10 +68,9 @@ load_raw(
   char fname[2*PATH_MAX+10];
   if(dt_graph_get_resource_filename(mod, filename, frame, fname, sizeof(fname)))
     goto error;
-  mod_data->len = rl_decode_file(fname, &mod_data->img);
-  end = clock();
-  dt_log(s_log_perf, "[rawler] load %s in %3.0fms", fname, 1000.0*(end-beg)/CLOCKS_PER_SEC);
-  // fprintf(stderr, "[rawloader] load %s in %3.0fms", filename, 1000.0*(end-beg)/CLOCKS_PER_SEC);
+  const char *library = decode_file(fname, mod_data);
+  if(!library) goto error;
+  dt_log(s_log_perf, "[i-raw] %s: load %s in %3.0fms", library, fname, 1000.0*(dt_time()-beg));
   snprintf(mod_data->filename, sizeof(mod_data->filename), "%s", filename);
   mod_data->frame = frame;
 
@@ -69,7 +84,7 @@ load_raw(
       mod_data->dng_opcode_lists[i] = dng_opcode_list_decode(
         mod_data->img.dng_opcode_lists[i], mod_data->img.dng_opcode_lists_len[i]);
       // free the raw opcode list now that we have decoded it
-      rl_deallocate(mod_data->img.dng_opcode_lists[i], mod_data->img.dng_opcode_lists_len[i]);
+      mod_data->deallocate(mod_data->img.dng_opcode_lists[i], mod_data->img.dng_opcode_lists_len[i]);
       mod_data->img.dng_opcode_lists[i] = 0;
       mod_data->img.dng_opcode_lists_len[i] = 0;
       have_dngop++;
@@ -231,7 +246,7 @@ void modify_roi_out(
   else mod->connector[0].chan = dt_token("rggb");
 
   float xyz_to_cam[12], mat[9] = {0};
-  // get d65 camera matrix from rawloader
+  // get camera matrix, d65 if available
   for(int j=0;j<3;j++) for(int i=0;i<3;i++)
     xyz_to_cam[3*j+i] = mod_data->img.xyz_to_cam[j][i];
 
