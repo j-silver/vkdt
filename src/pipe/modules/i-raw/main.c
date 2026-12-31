@@ -10,7 +10,7 @@
 
 #include "dng_opcode_decode.c"
 #ifdef VKDT_USE_LIBRAW
-#include "libraw.c"
+#include "load_libraw.c"
 #endif
 
 typedef struct rawinput_buf_t

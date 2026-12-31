@@ -97,7 +97,7 @@ MOD_LDFLAGS+=-fopenmp
 endif
 endif
 
-pipe/modules/i-raw/libi-raw.so: pipe/modules/i-raw/libraw.c $(LIBRAW_I)/lib/libraw_r.a
+pipe/modules/i-raw/libi-raw.so: pipe/modules/i-raw/load_libraw.c $(LIBRAW_I)/lib/libraw_r.a
 
 $(LIBRAW_I)/lib/libraw_r.a: $(LIBRAW_I)/Makefile.dist
 	$(MAKE) -C $(LIBRAW_I) -f Makefile.dist CC="$(CC)" CXX="$(CXX)" CFLAGS="$(LIBRAW_CFLAGS)" lib/libraw_r.a
