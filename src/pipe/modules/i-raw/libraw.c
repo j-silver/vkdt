@@ -17,7 +17,8 @@ lr_deallocate(void *data, uint64_t size)
 static void
 lr_data_error(void *data, const char *file, const INT64 offset)
 {
-  (*(int *)data)++;
+  int *num_errors = data;
+  (*num_errors)++;
 }
 
 // colour (0 1 2 : r g b) at absolute position in the raw buffer, borders included.
@@ -255,7 +256,7 @@ static uint64_t
 lr_decode_file(const char *filename, rawimage_t *img)
 {
   uint64_t len = 0;
-  int corrupt = 0;
+  int num_errors = 0;
   libraw_data_t *lr = 0;
   void *map = MAP_FAILED;
   struct stat st;
@@ -269,12 +270,12 @@ lr_decode_file(const char *filename, rawimage_t *img)
   if(map == MAP_FAILED) return 0;
 
   if(!(lr = libraw_init(0))) goto done;
-  libraw_set_dataerror_handler(lr, lr_data_error, &corrupt);
+  libraw_set_dataerror_handler(lr, lr_data_error, &num_errors);
   int err = libraw_open_buffer(lr, map, st.st_size);
   if(!err) err = libraw_unpack(lr);
   if(err)
     dt_log(s_log_pipe, "[i-raw] libraw: %s: %s", filename, libraw_strerror(err));
-  else if(corrupt)
+  else if(num_errors)
     dt_log(s_log_err, "[i-raw] libraw: %s: corrupt data", filename);
   else if(!(len = lr_convert(lr, img)))
     dt_log(s_log_pipe, "[i-raw] libraw: %s: unsupported image layout", filename);
