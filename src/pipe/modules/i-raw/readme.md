@@ -15,6 +15,10 @@ different white levels for some cameras, so images may turn out slightly
 brighter or darker than with rawler. run `vkdt -d perf` to see which library
 loaded an image.
 
+note that nikon he/he* is based on ticoraw/jpeg xs, which may be covered by
+patents. the licence of libraw does not include these, so check before you
+distribute binaries built with this option.
+
 ## parameters
 
 * `filename` the input file name
